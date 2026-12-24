@@ -17,6 +17,11 @@
 
 ![الواجهة الرئيسية — عربي](docs/screenshots/main-ar.png)
 
+### ⬇️ التحميل
+
+- **المثبّت (Windows 10/11 — 64-bit):** [NEXORA-Setup-1.2.0.exe](https://github.com/mashhor4x/NEXORA/releases/download/v1.2.0/NEXORA-Setup-1.2.0.exe)
+- **صفحة الإصدارات:** [github.com/mashhor4x/NEXORA/releases](https://github.com/mashhor4x/NEXORA/releases)
+
 ### المزايا
 
 - 🎥 **4 أوضاع تسجيل**: ملء الشاشة، منطقة مخصصة (تُرسم بالسحب على المعاينة)، كاميرا الويب فقط، صوت فقط.
@@ -126,6 +131,11 @@ NEXORA/
 **NEXORA** is a complete Windows screen recorder: capture the full screen, a window, a custom region, the webcam only, or audio only — up to 4K — with a 100-shape / 20,093-frame facecam engine, 1000 themes, 12 settings sections, and a fully bilingual Arabic/English interface that switches instantly.
 
 ![Main UI — English](docs/screenshots/main-en.png)
+
+### ⬇️ Download
+
+- **Installer (Windows 10/11 — 64-bit):** [NEXORA-Setup-1.2.0.exe](https://github.com/mashhor4x/NEXORA/releases/download/v1.2.0/NEXORA-Setup-1.2.0.exe)
+- **Releases page:** [github.com/mashhor4x/NEXORA/releases](https://github.com/mashhor4x/NEXORA/releases)
 
 ### Features
 
