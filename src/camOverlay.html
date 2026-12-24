@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:;" />
+  <title>NEXORA — كاميرا عائمة</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+    body { font-family: "Segoe UI", "Tahoma", "Noto Kufi Arabic", "Cairo", sans-serif; color: #f2f5fa; }
+
+    .root { position: relative; width: 100%; height: 100%; -webkit-app-region: drag; }
+    #camCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+    /* شارات الحالة (REC + المؤقّت) */
+    .chips {
+      position: absolute; top: 10px; inset-inline-start: 10px;
+      display: flex; align-items: center; gap: 6px; direction: ltr;
+      pointer-events: none; -webkit-app-region: no-drag;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      background: rgba(10, 15, 24, .78); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, .12);
+      font-size: 11.5px; font-weight: 800; color: #eef2f8;
+      white-space: nowrap;
+    }
+    .rec-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #f5c241; box-shadow: 0 0 8px rgba(245, 194, 65, .9);
+      animation: dotPulse 1.15s ease-in-out infinite;
+    }
+    body.paused .rec-dot { animation: none; background: #9aa6b8; box-shadow: none; }
+    .chip.tag-warn { background: rgba(120, 82, 10, .88); border-color: rgba(245, 194, 65, .5); color: #ffe9b0; }
+    .chip.tag-muted { background: rgba(120, 24, 34, .85); border-color: rgba(255, 120, 130, .45); color: #ffd7db; }
+    @keyframes dotPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+
+    /* شريط التحكم (يظهر عند المرور بالماوس) */
+    .controls {
+      position: absolute; left: 50%; bottom: 10px;
+      transform: translate(-50%, 6px);
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 8px; border-radius: 999px;
+      background: rgba(15, 20, 29, .93); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, .12);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+      opacity: 0; pointer-events: none;
+      transition: opacity .16s ease, transform .16s ease;
+      -webkit-app-region: no-drag;
+    }
+    .root:hover .controls, .controls:focus-within { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+    .obtn {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: none; background: transparent; color: #e6ebf3;
+      display: grid; place-items: center; cursor: pointer;
+      transition: background .14s, color .14s, transform .1s;
+    }
+    .obtn svg { width: 17px; height: 17px; display: block; }
+    .obtn:hover { background: rgba(255, 255, 255, .14); }
+    .obtn:active { transform: scale(.94); }
+    .obtn.active { background: rgba(245, 194, 65, .32); color: #ffe08a; }
+    .obtn:disabled { opacity: .35; cursor: default; }
+    .obtn:disabled:hover { background: transparent; }
+    .obtn.stop { background: #f5c241; color: #1b2430; }
+    .obtn.stop:hover { background: #e7b443; }
+
+    .ico-resume { display: none !important; }
+    body.paused .ico-pause { display: none !important; }
+    body.paused .ico-resume { display: block !important; }
+    .ico-mic-off { display: none !important; }
+    body.mic-muted .ico-mic-on { display: none !important; }
+    body.mic-muted .ico-mic-off { display: block !important; }
+
+    /* مقبض تغيير الحجم (أسفل يمين) */
+    .resize-grip {
+      position: absolute; right: 2px; bottom: 2px;
+      width: 22px; height: 22px; border-radius: 5px;
+      cursor: nwse-resize; -webkit-app-region: no-drag;
+      touch-action: none; opacity: 0; transition: opacity .16s;
+      display: grid; place-items: center; color: rgba(255, 255, 255, .85);
+      background: linear-gradient(135deg, transparent 40%, rgba(10, 15, 24, .55) 100%);
+    }
+    .root:hover .resize-grip { opacity: 1; }
+    .resize-grip svg { width: 13px; height: 13px; }
+
+    /* رسالة (تحميل الكاميرا / خطأ) */
+    .msg {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      text-align: center; padding: 18px; font-size: 12.5px; font-weight: 700;
+      color: #eef2f8; background: rgba(10, 15, 24, .72); -webkit-app-region: no-drag;
+      border-radius: 18px;
+    }
+    .msg[hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <canvas id="camCanvas"></canvas>
+
+    <div class="chips">
+      <span class="chip"><span class="rec-dot"></span><span id="timer">00:00:00</span></span>
+      <span class="chip tag-warn" id="pausedTag" hidden>موقوف مؤقتاً</span>
+      <span class="chip tag-muted" id="mutedTag" hidden>الميكروفون مكتوم</span>
+    </div>
+
+    <div class="controls" id="controls">
+      <button class="obtn" id="btnPause" title="إيقاف مؤقت / استئناف" aria-label="إيقاف مؤقت">
+        <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+        <svg class="ico-resume" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.2-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>
+      </button>
+      <button class="obtn" id="btnSnap" title="لقطة (Screenshot)" aria-label="لقطة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.6h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.4" r="3.2"/></svg>
+      </button>
+      <button class="obtn" id="btnMic" title="كتم / تشغيل الميكروفون" aria-label="الميكروفون">
+        <svg class="ico-mic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+        <svg class="ico-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9V6a3 3 0 0 1 6 0v5M9 9v2a3 3 0 0 0 5.2 2M5.5 11.5a6.5 6.5 0 0 0 10.4 5.2M12 18v3M4 4l16 16"/></svg>
+      </button>
+      <button class="obtn" id="btnShow" title="إظهار نافذة التطبيق" aria-label="إظهار النافذة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 16.5V20"/></svg>
+      </button>
+      <button class="obtn stop" id="btnStop" title="إنهاء التسجيل" aria-label="إنهاء التسجيل">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.4"/></svg>
+      </button>
+    </div>
+
+    <div class="resize-grip" id="resizeGrip" title="اسحب لتغيير الحجم">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 9l-11 11M20 15l-5 5M20 21l-1 1"/></svg>
+    </div>
+
+    <div class="msg" id="msg" hidden>جاري تشغيل الكاميرا…</div>
+  </div>
+
+  <script src="fx.js"></script>
+  <script src="camOverlay.js"></script>
+</body>
+</html>

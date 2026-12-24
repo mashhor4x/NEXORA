@@ -1,0 +1,95 @@
+{
+  "name": "nexora",
+  "productName": "NEXORA",
+  "version": "1.2.0",
+  "description": "NEXORA — Professional screen recorder for Windows (Electron) | مسجّل شاشة احترافي لسطح مكتب ويندوز",
+  "main": "main.js",
+  "author": "NEXORA",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mashhor4x/NEXORA.git"
+  },
+  "homepage": "https://github.com/mashhor4x/NEXORA#readme",
+  "bugs": {
+    "url": "https://github.com/mashhor4x/NEXORA/issues"
+  },
+  "keywords": [
+    "nexora",
+    "screen-recorder",
+    "screen-capture",
+    "electron",
+    "windows",
+    "facecam",
+    "webcam-overlay",
+    "arabic",
+    "english",
+    "rtl",
+    "themes"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "build": "electron-builder --win nsis --x64",
+    "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icon.ps1 && node scripts/make-ico.js && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-mouse-helper.ps1"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.nexora.screenrecorder",
+    "productName": "NEXORA",
+    "copyright": "Copyright © 2026 NEXORA",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*",
+      "!assets/bin/**",
+      "package.json",
+      "!build/**",
+      "!dist/**",
+      "!scripts/**"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/bin",
+        "to": "bin"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "NEXORA-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NEXORA",
+      "uninstallDisplayName": "NEXORA ${version}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "NEXORA-Setup-${version}.${ext}"
+    }
+  }
+}
